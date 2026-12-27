@@ -9,7 +9,7 @@ import java.io.*;
 public class MainActivity extends Activity {
  LinearLayout root; TextView stats; Handler h=new Handler(Looper.getMainLooper()); long oldTotal,oldIdle;
  String[] modes={"Potato","Low","Balanced","Performance"};
- String[] packages={"com.roblox.client","com.roblox.repair"};
+ String[] packages={"com.roblox.clien"};
  Spinner mode,pkg,cpu,ram;
  File helper;
  Runnable poll=new Runnable(){public void run(){update();h.postDelayed(this,1500);}};
