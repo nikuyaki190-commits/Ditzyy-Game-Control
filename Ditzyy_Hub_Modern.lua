@@ -2701,6 +2701,32 @@ local function makePixelWindow()
  local sub=txt(header,"",12,UDim2.fromOffset(20,34),UDim2.new(.5,0,0,14),C.Muted)
  local search=new("TextBox",{AnchorPoint=Vector2.new(1,.5),Position=UDim2.new(1,-120,.5,0),Size=UDim2.fromOffset(190,30),BackgroundColor3=C.Field,BorderSizePixel=0,Text="",PlaceholderText="Cari fitur...",PlaceholderColor3=C.Muted,TextColor3=C.Text,TextSize=13,Font=Enum.Font.Gotham,TextXAlignment=Enum.TextXAlignment.Left,ClearTextOnFocus=false},header) corner(search,9) stroke(search)
  new("UIPadding",{PaddingLeft=UDim.new(0,10)},search)
+
+ -- Touch and mouse drag handle, separate from interactive controls.
+ local dragArea=new("TextButton",{Name="DragHandle",Position=UDim2.fromOffset(0,0),Size=UDim2.new(1,-330,0,58),BackgroundTransparency=1,Text="",AutoButtonColor=false,Active=true,ZIndex=5},header)
+ local dragging=false
+ local dragInput,dragStart,startPos
+ local dragBegin=dragArea.InputBegan:Connect(function(input)
+  if input.UserInputType==Enum.UserInputType.MouseButton1 or input.UserInputType==Enum.UserInputType.Touch then
+   dragging=true dragInput=input dragStart=input.Position startPos=win.Position
+  end
+ end)
+ local dragMove=UIS.InputChanged:Connect(function(input)
+  if not dragging then return end
+  if input~=dragInput and not (dragInput.UserInputType==Enum.UserInputType.MouseButton1 and input.UserInputType==Enum.UserInputType.MouseMovement) then return end
+  local delta=input.Position-dragStart
+  local cam=workspace.CurrentCamera
+  if not cam then return end
+  local view=cam.ViewportSize
+  local half=win.AbsoluteSize/2
+  local center=Vector2.new(startPos.X.Scale*view.X+startPos.X.Offset+delta.X,startPos.Y.Scale*view.Y+startPos.Y.Offset+delta.Y)
+  center=Vector2.new(math.clamp(center.X,math.min(half.X,view.X/2),math.max(view.X-half.X,view.X/2)),math.clamp(center.Y,math.min(half.Y,view.Y/2),math.max(view.Y-half.Y,view.Y/2)))
+  win.Position=UDim2.fromOffset(center.X,center.Y)
+ end)
+ local dragEnd=UIS.InputEnded:Connect(function(input)
+  if input==dragInput or (dragInput and dragInput.UserInputType==Enum.UserInputType.MouseButton1 and input.UserInputType==Enum.UserInputType.MouseButton1) then dragging=false dragInput=nil end
+ end)
+ gui.Destroying:Connect(function() dragBegin:Disconnect() dragMove:Disconnect() dragEnd:Disconnect() end)
  local pages=new("Frame",{Position=UDim2.fromOffset(0,62),Size=UDim2.new(1,0,1,-62),BackgroundTransparency=1,ClipsDescendants=true},main)
  local W={tabs={},rows={},stopped=false}
  local function button(p,t,x,c)
@@ -2708,16 +2734,16 @@ local function makePixelWindow()
  end
  local function visible(v) win.Visible=v shadow.Visible=false end
  local reopen=new("TextButton",{Position=UDim2.new(0,12,.5,-20),Size=UDim2.fromOffset(48,40),BackgroundColor3=C.Pink,BorderSizePixel=0,Text="DH",TextColor3=C.Text,Font=Enum.Font.GothamBold,TextSize=16,Visible=false},gui) corner(reopen,12) stroke(reopen,1)
- reopen.MouseButton1Click:Connect(function() visible(true) reopen.Visible=false end)
+ reopen.Activated:Connect(function() visible(true) reopen.Visible=false end)
  local min=button(header,"-",-46,C.Cyan)
  local close=button(header,"X",-8,C.Pink)
  local minimized=false
- min.MouseButton1Click:Connect(function()
+ min.Activated:Connect(function()
   minimized=not minimized
   local sz=minimized and UDim2.fromOffset(760,58) or UDim2.fromOffset(760,500)
   win.Size=sz shadow.Size=sz pages.Visible=not minimized side.Visible=not minimized
  end)
- close.MouseButton1Click:Connect(function() visible(false) reopen.Visible=true end)
+ close.Activated:Connect(function() visible(false) reopen.Visible=true end)
  local keyconn=UIS.InputBegan:Connect(function(i,processed)
   if not processed and i.KeyCode==Enum.KeyCode.RightControl then visible(not win.Visible) reopen.Visible=not win.Visible end
  end)
@@ -2750,7 +2776,7 @@ local function makePixelWindow()
     local body=new("Frame",{Size=UDim2.new(1,0,0,0),AutomaticSize=Enum.AutomaticSize.Y,BackgroundTransparency=1,LayoutOrder=1},card)
     new("UIListLayout",{Padding=UDim.new(0,6),SortOrder=Enum.SortOrder.LayoutOrder},body)
     local n=0
-    head.MouseButton1Click:Connect(function() body.Visible=not body.Visible end)
+    head.Activated:Connect(function() body.Visible=not body.Visible end)
     local function row(name)
      n=n+1
      local r=new("Frame",{Name=name,Size=UDim2.new(1,0,0,52),BackgroundColor3=C.Field,BorderSizePixel=0,LayoutOrder=n},body) corner(r,10) stroke(r)
@@ -2769,7 +2795,7 @@ local function makePixelWindow()
      local r=row(o.Name); local v=o.Default==true
      local b=control(r,"TextButton",v and "ON" or "OFF")
      local function draw() b.Text=v and "ON" or "OFF" b.BackgroundColor3=v and C.Green or C.Off end
-     draw() b.MouseButton1Click:Connect(function() v=not v draw() if o.Callback then o.Callback(v) end end)
+     draw() b.Activated:Connect(function() v=not v draw() if o.Callback then o.Callback(v) end end)
     end
     function sec:Dropdown(o)
      local r=row(o.Name); local opts=o.Options or {}; local idx=1; local selected={}
@@ -2781,7 +2807,7 @@ local function makePixelWindow()
       else b.Text=tostring(opts[idx] or "-").." >" end
      end
      show()
-     b.MouseButton1Click:Connect(function()
+     b.Activated:Connect(function()
       -- compact cycling selector; multi-select uses a separate list
       if not o.Multi then idx=idx%math.max(1,#opts)+1 show() if o.Callback then o.Callback(opts[idx]) end return end
       local popup=new("Frame",{Size=UDim2.fromOffset(260,math.min(300,#opts*32+38)),Position=UDim2.fromScale(.5,.5),AnchorPoint=Vector2.new(.5,.5),BackgroundColor3=C.Panel,BorderSizePixel=0,ZIndex=30},win) corner(popup,12) stroke(popup,1)
@@ -2789,13 +2815,13 @@ local function makePixelWindow()
       new("UIListLayout",{Padding=UDim.new(0,3)},sc)
       for _,v in ipairs(opts) do
        local x=new("TextButton",{Size=UDim2.new(1,-4,0,28),BackgroundColor3=C.Field,Text=(selected[v] and "[x] " or "[ ] ")..v,TextColor3=C.Text,Font=Enum.Font.Gotham,TextSize=12,ZIndex=32},sc)
-       x.MouseButton1Click:Connect(function() selected[v]=not selected[v] x.Text=(selected[v] and "[x] " or "[ ] ")..v
+       x.Activated:Connect(function() selected[v]=not selected[v] x.Text=(selected[v] and "[x] " or "[ ] ")..v
         local a={} for _,k in ipairs(opts) do if selected[k] then table.insert(a,k) end end
         show() if o.Callback then o.Callback(a) end
        end)
       end
       local done=new("TextButton",{Size=UDim2.new(1,0,0,28),Position=UDim2.new(0,0,1,-28),Text="Selesai",BackgroundColor3=C.Pink,TextColor3=C.Text,ZIndex=32},popup)
-      done.MouseButton1Click:Connect(function() popup:Destroy() end)
+      done.Activated:Connect(function() popup:Destroy() end)
      end)
     end
     function sec:Input(o)
@@ -2806,7 +2832,7 @@ local function makePixelWindow()
     end
     function sec:Button(o)
      local r=row(o.Name); local b=control(r,"TextButton","Run")
-     b.MouseButton1Click:Connect(function() if o.Callback then o.Callback() end end)
+     b.Activated:Connect(function() if o.Callback then o.Callback() end end)
     end
     function sec:Paragraph(o)
      local r=row(o.Header or "Status"); r.Size=UDim2.new(1,0,0,130)
