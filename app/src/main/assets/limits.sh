@@ -1,7 +1,7 @@
 #!/system/bin/sh
 # Dedicated groups only; never change Android's existing group limits.
 action="$1"; pkg="$2"; quota="$3"; ram="$4"
-case "$pkg" in com.roblox.client|com.roblox.repair) ;; *) exit 2;; esac
+case "$pkg" in com.roblox.clien) ;; *) exit 2;; esac
 base=/data/local/tmp/ditzyy-control
 mkdir -p "$base" || exit 1
 chmod 700 "$base"
