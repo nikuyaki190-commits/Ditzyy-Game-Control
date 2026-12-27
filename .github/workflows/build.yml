@@ -3,7 +3,7 @@ on:
   push:
   workflow_dispatch:
 permissions:
-  contents: read
+  contents: write
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -13,7 +13,6 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-      - uses: android-actions/setup-android@v3
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
@@ -23,3 +22,10 @@ jobs:
         with:
           name: Ditzyy-Game-Control-APK
           path: app/build/outputs/apk/debug/*.apk
+      - name: Publish direct APK download
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp app/build/outputs/apk/debug/app-debug.apk Ditzyy-Game-Control.apk
+          gh release view apk-latest >/dev/null 2>&1 || gh release create apk-latest --title "Ditzyy Game Control APK" --notes "Debug APK build" --latest
+          gh release upload apk-latest Ditzyy-Game-Control.apk --clobber
