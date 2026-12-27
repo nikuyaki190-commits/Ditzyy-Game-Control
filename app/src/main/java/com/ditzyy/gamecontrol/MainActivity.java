@@ -21,11 +21,11 @@ public class MainActivity extends Activity {
  android.content.SharedPreferences prefs=getSharedPreferences("config",0);mode.setSelection(prefs.getInt("mode",2));fps.setSelection(prefs.getInt("fps",2));pkg.setSelection(prefs.getInt("pkg",0));
  Button display=button("Apply display preset (root)");
  display.setOnClickListener(v->{int m=mode.getSelectedItemPosition();int density=new int[]{240,280,320,360}[m];runRoot("wm density "+density);});
- Button restore=button("Reset display density");restore.setOnClickListener(v->runRoot("wm density reset"));
- Button start=button("Start Roblox");start.setOnClickListener(v->{Intent i=getPackageManager().getLaunchIntentForPackage(packages[pkg.getSelectedItemPosition()]);if(i!=null)startActivity(i);else Toast.makeText(this,"Package tidak ditemukan",Toast.LENGTH_SHORT).show();});
+ Button restore=button("Reset display size and density");restore.setOnClickListener(v->runRoot("wm size reset; wm density reset"));
+ Button start=button("Start Roblox");start.setOnClickListener(v->{Intent i=getPackageManager().getLaunchIntentForPackage(packages[pkg.getSelectedItemPosition()]);if(i!=null){int m=mode.getSelectedItemPosition();int[] widths={540,720,900,1080};int w=widths[m];runRoot("wm size "+w+"x"+(w*16/9)+"; wm density "+new int[]{240,280,320,360}[m]);startActivity(i);}else Toast.makeText(this,"Package tidak ditemukan",Toast.LENGTH_SHORT).show();});
  Button stop=button("Stop monitoring");stop.setOnClickListener(v->{h.removeCallbacks(poll);stats.append("\nMonitoring stopped");});
  Button resume=button("Start monitoring");resume.setOnClickListener(v->{h.removeCallbacks(poll);h.post(poll);});
- label("Display preset changes system density only. FPS target, CPU/RAM limits and game FPS are not enforced. Reset display density to restore Android default.",14);
+ label("Start Roblox applies system display size and density (root). FPS target, CPU/RAM limits and game FPS are not enforced. Reset display density to restore Android default.",14);
  h.post(poll);
  }
  TextView label(String s,int n){TextView t=new TextView(this);t.setText(s);t.setTextSize(n);t.setTextColor(Color.WHITE);t.setPadding(0,10,0,10);root.addView(t);return t;}
